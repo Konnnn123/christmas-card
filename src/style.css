@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:grid;place-items:center;font-family:"Klee One","Yu Gothic",Meiryo,"Hiragino Maru Gothic ProN",sans-serif}
+main{width:min(100%,70.7vh);width:min(100%,70.7dvh);aspect-ratio:900/1273;position:relative}
+svg{display:block;width:100%}
+body:after{position:fixed;inset:0;content:"";pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0H170V170H0z'/%3E%3C/svg%3E");opacity:.068;mix-blend-mode:multiply}
+button{cursor:pointer;border:none;background:none;padding:0;touch-action:manipulation;color:inherit;min-width:44px;min-height:44px}
+button:focus-visible{outline:1px dashed #a58568;border-radius:18px}
+#hits button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center}
+button svg{width:clamp(22px,4.4vw,32px);opacity:.72}
+#letter{position:fixed;inset:0;background:#f7f5efdf;overflow:hidden;padding:max(15px,env(safe-area-inset-top)) 4vw max(15px,env(safe-area-inset-bottom))}
+#letter:not([hidden]){display:grid;place-items:center}
+article{background:#fcfaf4;max-height:88dvh;overflow:auto;overscroll-behavior:contain;width:min(100%,560px);padding:0 5% 4%;color:#806b5b;transform-origin:center top}
+#message{white-space:pre-wrap;font:clamp(14px,3.5vw,19px)/2 'Klee One','Yu Mincho',serif;letter-spacing:.045em;padding:1em 0 2em;overflow-wrap:anywhere}
+#close{position:sticky;top:0;display:grid;place-items:center;margin-left:auto;background:#fcfaf4}
+@media(min-width:700px){article{padding:0 38px 30px}}
+@media(max-width:390px){#hits #motion{left:23px!important}#hits #sound{left:calc(100% - 23px)!important}}
+@media print{#hits,#letter{display:none}}
+@font-face{font-family:Zen;src:url(zen.woff2) format("woff2");font-display:swap}
+body,#message{font-family:Zen,"Yu Gothic",sans-serif}
+#hits #motion{top:23%!important;left:7%!important}
+#hits #sound{top:19.6%!important;left:93%!important}
+@media(min-aspect-ratio:1/1){#hits #motion{top:6%!important;left:-5%!important}#hits #sound{top:6%!important;left:105%!important}}
+@media(max-aspect-ratio:3/5){#hits #motion{top:-6%!important}#hits #sound{top:-6%!important}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .707)}
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:1/1){#hits #sound{top:3%!important;left:84%!important}#hits #motion{top:3%!important;left:28%!important}}
+@media(max-aspect-ratio:3/5){#hits #sound{left:93%!important}}
