@@ -55,7 +55,7 @@ function controls(focus){
  if(phase==='card'){
  scenes.forEach(([,x,y,s,name],i)=>hit('scene'+i,x,y,[200,229,276,318,228,262,219,183][i],[260,200,162,225,195,172,205,176][i],name,()=>play(i)))
  hit('plant',82,1190,116,130,'葉のうしろ',()=>leaf=time)
- hit('talk',450,810,310,114,'おやすみの電話',()=>{call=true;phone=time;hint.hidden=true})
+ hit('talk',450,852,296,140,'おやすみの電話',()=>{call=true;phone=time;$('hint').hidden=true})
  hit('mail',798,1184,68,68,'手紙を読む',read,envelope)
  }
  if(phase==='end'){
@@ -88,14 +88,23 @@ document.addEventListener('keydown',e=>{last=time;if(e.key==='Escape'&&!$('lette
 document.addEventListener('pointermove',()=>{last=time})
 document.addEventListener('pointerdown',()=>last=time)
 const wire='M-99 6 C-53 18 14 12 13 -10 Q12 -25 0 -12 C-17 -32 -28 11 15 8 Q65 3 99 7'
+const receiver=c=>shape('M-12 -32Q-8 -38 6 -36Q12 -35 13 -29L14 -19Q14 -14 4 -12Q-1 -10 2 4Q4 14 10 13L18 10Q22 10 25 17L28 25Q29 31 17 35C-7 42 -32 -12 -12 -32Z',c,4.5)
+const cord=line('M-51 21Q-35 32 -16 19L0 8C-39 -18 -7 -35 0 -13C9 -37 38 -16 0 8Q28 36 51 21',red,3.6)
+function telephone(){
+ const beat=(time-last)%6
+ const ring=reduced||beat>1.1?0:Math.sin(beat*17)*Math.sin(beat*2.85)
+ return at(450,852,1,cord+at(-75,0,1,receiver('#79afc5'),-13+ring*8)+
+ group(at(-75,0,1,receiver(red),-13-ring*8),'scale(-1 1)')+
+ line('M-111 -8l-12 -4M-105 -19l-9 -9M109 -7l13 -6M106 -19l8 -10',gold,3.3))
+}
 function details(){
  const peek=pulse(time-leaf,0,.38,1.6,2.12),a=time-phone
  let out=at(80,1190,.87,(peek?at(28,27-55*peek,.73*peek,bunny('joy'),16):'')+
  shape('M0 6Q-46 1 -38 -30Q-10 -30 0 6Q1 -39 34 -39Q42 -14 0 6M1 4Q-21 -32 -6 -54Q13 -39 1 4',G)+shape('M-25 6L24 5L17 40Q-3 44 -18 39Z',gold))
  if(night)out+=label(content.night,1103,18)
- if(!call||a>7)out+=at(450,811,1,line('M-31 6Q-10 14 -2 1C7 -18 -23 -16 -2 1C14 17 21 5 32 0',G,2))
+ if(!call||a>7)out+=telephone()
  else{
- out+=at(450,810,1,group(line(wire,grey,1.8),'','id="wire"')+
+ out+=at(450,852,1,group(line(wire,red,3),'','id="wire"')+
  [B,P].map((c,i)=>at(i?119:-119,0,.61,shape('M-48 -34Q-62 -51 -32 -45L44 -41Q56 -40 47 -20L49 37Q60 50 32 44L-43 46Q-56 48 -47 25Z',G)+head(c,i&&a>2?'joy':'',i?-4:4)+shape(i?'M-41 -8l10 -4 7 32 -10 3Z':'M28 -10l10 3 -5 29 -11 -4Z',grey),i?9:-10)).join(''))
  }
  $('extra').innerHTML=out
