@@ -24,10 +24,10 @@ function startMusic(){
  })
 }
 function sound(){
- if(!music.paused&&wanted){token++;wanted=false;music.pause();syncMusic()}
+ if(wanted){token++;wanted=false;music.pause();syncMusic()}
  else startMusic()
 }
-music.addEventListener('playing',()=>{syncMusic();notifyMusic('音楽を再生中')})
+music.addEventListener('playing',()=>{syncMusic();notifyMusic('')})
 music.addEventListener('pause',syncMusic)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){token++;music.pause()}
@@ -46,22 +46,26 @@ function hit(id,x,y,w,h,name,fn,d){
 const envelope='M-26 -15L25 -17L26 16L-25 17Z M-25 -14L0 4L24 -16M-24 15L-7 0M25 15L8 0'
 function controls(focus){
  $('hits').replaceChildren()
- $('hint').hidden=phase!=='card'||visited.size>0
- if(phase==='cover'){
- hit('listen',450,838,390,100,'音楽と一緒にひらく',()=>{startMusic();openCard()})
- $('listen').innerHTML=icon('M-6 12L-5 -16L13 -20L14 7Q-3 5 4 14Q13 18 14 7M-6 11Q-23 8 -18 19Q-8 23 -6 11')+'音楽と一緒にひらく'
- }
- if(phase==='cover'||phase==='intro')hit('open',450,636,900,1273,phase=='cover'?'贈り物をひらく':'スキップ',openCard)
+ $('hint').hidden=true
+ if(phase==='cover'||phase==='intro')hit('open',450,636,900,1273,phase=='cover'?'音楽と一緒にひらく':'スキップ',openCard)
  if(phase==='card'){
  scenes.forEach(([,x,y,s,name],i)=>hit('scene'+i,x,y,[200,229,276,318,228,262,219,183][i],[260,200,162,225,195,172,205,176][i],name,()=>play(i)))
  hit('plant',82,1190,116,130,'葉のうしろ',()=>leaf=time)
  hit('talk',450,852,296,140,'おやすみの電話',()=>{call=true;phone=time;$('hint').hidden=true})
- hit('mail',798,1184,68,68,'手紙を読む',read,envelope)
+
  }
  if(phase==='end'){
  hit('present',450,500,258,230,'手紙を読む',read)
  hit('again',390,1080,75,70,'もう一度',startEnd,'M-17 -8C-2 -36 31 -8 15 10Q-3 29 -18 9M-19 -20L-18 -6L-6 -8')
  hit('home',517,1080,70,70,'カードへ戻る',back,'M21 1L-20 0L-3 -16M-19 0L-4 15')
+ }
+ if(phase==='card'||phase==='end'){
+ hit('mail',798,1184,106,102,'手紙を読む',read,envelope)
+ const tip=document.createElement('span')
+ tip.id='letterTip';tip.hidden=true
+ tip.innerHTML='お手紙だよ<svg viewBox="0 0 88 48" fill="none" stroke-linecap="round" stroke-linejoin="round">'+line('M5 4Q50 2 70 40M51 34L71 41L76 22',red,4)+'</svg>'
+ $('mail').append(tip)
+ guide()
  }
  if(phase!='cover'){
  hit('sound',844,54,58,57,'音楽を流す',sound);syncMusic()
@@ -69,8 +73,31 @@ function controls(focus){
  }
  if(focus)$(focus)?.focus({preventScroll:true})
 }
-let previous
+let previous,hasRead=false,cardSince=0,lastDiscovery=-100
+const placesJP=['大きなハート','サンタの帽子','マフラー','ツリー','ぎゅっと抱き合うふたり','眠るうさぎ','プレゼント','走る子']
+function guide(){
+ const tip=$('letterTip'),hint=$('hint')
+ if(!tip)return
+ const age=time-cardSince
+ const count=visited.size
+ const showMail=!hasRead&&(phase==='end'||(count<8&&(age>=14||count>=5)))
+ if(tip.hidden===showMail)tip.hidden=!showMail
+ let message=''
+ if(phase==='card'){
+ const missing=placesJP.filter((_,i)=>!visited.has(i))
+ if(count===8)message='もうすぐ、最後のハートが届くよ。'
+ else if(count>=6)message=missing.join('と')+'にタッチしてね。'
+ else if(count===0)message=age%14<8?'８つの絵をひとつずつタッチしてね。':'８つの絵にタッチすると、最後にお楽しみが。'
+ else if(time-lastDiscovery>5){
+ const next=missing[Math.floor((time-lastDiscovery-5)/5)%missing.length]
+ message='次は、'+next+'にタッチしてみてね。'
+ }
+ }
+ if(hint.textContent!==message)hint.textContent=message
+ if(hint.hidden===!!message)hint.hidden=!message
+}
 function read(){
+ hasRead=true;guide()
  previous=document.activeElement
  $('card').inert=true;$('letter').hidden=false
  $('message').textContent=(content.recipient?content.recipient+'\n\n':'')+content.letter
@@ -120,7 +147,7 @@ function update(now){
  time+=dt
  if(phase==='intro')intro()
  if(phase==='ending'&&frame!==Math.floor(time*12))finale()
- if(phase==='card'&&frame!==Math.floor(time*12)){live();details()}
+ if(phase==='card'&&frame!==Math.floor(time*12)){live();details();guide()}
  frame=Math.floor(time*12)
  }
  requestAnimationFrame(update)

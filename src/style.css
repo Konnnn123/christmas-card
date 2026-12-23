@@ -26,12 +26,18 @@ main{max-width:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bot
 @media(min-aspect-ratio:3/5) and (max-aspect-ratio:1/1){#hits #sound{top:3%!important;left:84%!important}#hits #motion{top:3%!important;left:28%!important}}
 @media(max-aspect-ratio:3/5){#hits #sound{left:93%!important}}
 
-#hits #listen{display:flex;align-items:center;justify-content:center;gap:.25em;z-index:1;color:#806452;font:clamp(13px,3.3vw,17px) Zen,sans-serif;letter-spacing:.04em;white-space:nowrap;width:max-content!important;padding:0 10px}
-#listen svg{width:23px}
 #notice,#hint{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#805f50;font:clamp(12px,3.3vw,17px) Zen,sans-serif;pointer-events:none}
 #hint{top:60.8%;left:50%;letter-spacing:.03em}
 #notice{top:8%;font-size:12px;background:#f7f5ef}
 #sound[aria-pressed=true] svg{opacity:1;transform:scale(1.18)}
-@media(prefers-reduced-motion:no-preference){#listen,#hint{animation:arrive .8s both}#listen{animation-delay:1.5s}}
+@media(prefers-reduced-motion:no-preference){#hint{animation:arrive .8s both}}
 @keyframes arrive{from{opacity:0}to{opacity:1}}
 
+
+#mail>svg{width:clamp(27px,7vw,38px);opacity:1}
+#mail{overflow:visible}
+#letterTip{position:absolute;right:37%;bottom:calc(50% + clamp(16px,4vw,20px));font:clamp(11px,3vw,16px) Zen,sans-serif;color:#875e50;white-space:nowrap;line-height:1.2}
+#letterTip svg{width:clamp(22px,6vw,32px);margin-left:auto;opacity:1}
+#hint{font-size:clamp(10px,3.05vw,16px);letter-spacing:0}
+@media(prefers-reduced-motion:no-preference){#letterTip{animation:arrive .8s both}#letterTip svg{animation:point 1.4s ease-in-out 3}}
+@keyframes point{50%{transform:translate(1px,3px)}}

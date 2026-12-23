@@ -19,6 +19,7 @@ function cover(){
  controls()
 }
 function openCard(){
+ if(phase==='cover')startMusic()
  if(phase=='intro'||reduced)return ready()
  phase='intro';opened=time;visible(true);controls()
  ids.slice(0,9).forEach((id,i)=>draw($(id),i?690+i*143:1090,1490))
@@ -35,7 +36,7 @@ function intro(){
 function ready(){
  $('art').getAnimations({subtree:true}).forEach(a=>a.cancel())
  actors.forEach((a,i)=>{a.next=time+.12+i*.32})
- visible(true);phase='card';last=time;controls();live()
+ visible(true);phase='card';cardSince=time;last=time;controls();live()
 }
 function startEnd(){
  phase='ending';opened=time;controls()

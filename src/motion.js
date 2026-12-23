@@ -4,8 +4,9 @@ const visited=new Set(),queue=[]
 let time=0,opened=0,last=0,flight=null,phase='cover',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const source=i=>[scenes[i][1],scenes[i][2]-[24,56,48,51,88,38,98,47][i]]
 function play(i){
- if(phase!='card'||time-actors[i].start<durations[i]||queue.includes(i))return
- $('hint').hidden=true;visited.add(i)
+ if(phase!='card'||visited.size===8||time-actors[i].start<durations[i]||queue.includes(i))return
+ if(!visited.has(i))lastDiscovery=time
+ visited.add(i)
  actors[i].start=time
  queue.push(i)
  last=time
@@ -72,3 +73,4 @@ function live(){
  $('fx').innerHTML=fx
  if(visited.size===8&&!queue.length&&!flight&&actors.every((a,i)=>time-a.start>durations[i]&&time-a.catchAt>1))startEnd()
 }
+
