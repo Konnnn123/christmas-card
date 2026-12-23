@@ -5,7 +5,7 @@ let time=0,opened=0,last=0,flight=null,phase='cover',reduced=matchMedia('(prefer
 const source=i=>[scenes[i][1],scenes[i][2]-[24,56,48,51,88,38,98,47][i]]
 function play(i){
  if(phase!='card'||time-actors[i].start<durations[i]||queue.includes(i))return
- visited.add(i)
+ $('hint').hidden=true;visited.add(i)
  actors[i].start=time
  queue.push(i)
  last=time
@@ -54,7 +54,7 @@ function relay(){
  const i=queue.shift(),order=[2,3,4,6,5,7,0,1]
  const j=[order[i],...order].find(n=>n!==i&&!visited.has(n))??order[i]
  flight={i,j,start:time}
- tone(392+i*29)
+ 
  }
  if(!flight)return ''
  const {i,j,start}=flight,a=(time-start)/(reduced?.36:1.15)

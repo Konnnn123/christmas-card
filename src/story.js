@@ -63,7 +63,7 @@ function finale(){
  out+=group(`<text x="450" y="876" text-anchor="middle" fill="${gold}" font-family="Segoe Script,Bradley Hand,cursive" font-style="italic" font-size="47">${esc(content.ending)}</text>`+label(content.last,947,26)+curl(174,412,0)+snow(730,776,.85)+star(170,797,.76,8)+star(694,306,.7,-12),'',`opacity="${ease((t-5.45)/1.05)}"`)
  }
  $('fx').innerHTML=out
- if(t>=6.6){phase='end';controls();tone(523)}
+ if(t>=6.6){phase='end';controls();}
 }
 function back(){
  visited.clear();actors.forEach(a=>a.cache='')

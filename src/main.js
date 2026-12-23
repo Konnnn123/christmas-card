@@ -1,19 +1,39 @@
-let audio,muted=true,nextNote=0,note=0,leaf=-10,phone=-10,call=false
-const night=new Date().getHours()>=21||new Date().getHours()<5
-function tone(hz){
- if(muted||document.hidden)return
- const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
- o.frequency.value=hz;o.connect(g);g.connect(audio.destination)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.032,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+1.3)
- o.start();o.stop(t+1.4)
+let leaf=-10,phone=-10,call=false,wanted=false,token=0,noticeTimer
+const music=$('music')
+function notifyMusic(message){
+ clearTimeout(noticeTimer)
+ $('notice').textContent=message
+ noticeTimer=setTimeout(()=>$('notice').textContent='',3500)
+}
+function syncMusic(){
+ const b=$('sound')
+ if(!b)return
+ const on=wanted&&!music.paused
+ b.setAttribute('aria-pressed',String(on))
+ b.title=on?'音楽を止める':'音楽を流す'
+ b.setAttribute('aria-label',b.title)
+ b.innerHTML=icon('M-6 12L-5 -16L13 -20L14 7Q-3 5 4 14Q13 18 14 7M-6 11Q-23 8 -18 19Q-8 23 -6 11'+(on?'':'M-20 -19L21 21'))
+}
+function startMusic(){
+ const n=++token
+ wanted=true
+ if(music.error)music.load()
+ music.play().catch(()=>{
+  if(token!==n||document.hidden)return
+  wanted=false;syncMusic();notifyMusic('音符をタップして、もう一度再生してね')
+ })
 }
 function sound(){
- if(!audio)audio=new AudioContext()
- muted=!muted
- if(muted)audio.suspend()
- else{audio.resume();nextNote=time}
- controls('sound')
+ if(!music.paused&&wanted){token++;wanted=false;music.pause();syncMusic()}
+ else startMusic()
 }
+music.addEventListener('playing',()=>{syncMusic();notifyMusic('音楽を再生中')})
+music.addEventListener('pause',syncMusic)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){token++;music.pause()}
+ else if(wanted)startMusic()
+})
+const night=new Date().getHours()>=21||new Date().getHours()<5
 const icon=d=>`<svg viewBox="-32 -32 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">${line(d,brown,3)}</svg>`
 function hit(id,x,y,w,h,name,fn,d){
  const b=document.createElement('button')
@@ -26,11 +46,16 @@ function hit(id,x,y,w,h,name,fn,d){
 const envelope='M-26 -15L25 -17L26 16L-25 17Z M-25 -14L0 4L24 -16M-24 15L-7 0M25 15L8 0'
 function controls(focus){
  $('hits').replaceChildren()
+ $('hint').hidden=phase!=='card'||visited.size>0
+ if(phase==='cover'){
+ hit('listen',450,838,390,100,'音楽と一緒にひらく',()=>{startMusic();openCard()})
+ $('listen').innerHTML=icon('M-6 12L-5 -16L13 -20L14 7Q-3 5 4 14Q13 18 14 7M-6 11Q-23 8 -18 19Q-8 23 -6 11')+'音楽と一緒にひらく'
+ }
  if(phase==='cover'||phase==='intro')hit('open',450,636,900,1273,phase=='cover'?'贈り物をひらく':'スキップ',openCard)
  if(phase==='card'){
  scenes.forEach(([,x,y,s,name],i)=>hit('scene'+i,x,y,[200,229,276,318,228,262,219,183][i],[260,200,162,225,195,172,205,176][i],name,()=>play(i)))
  hit('plant',82,1190,116,130,'葉のうしろ',()=>leaf=time)
- hit('talk',450,810,310,114,'おやすみの電話',()=>{call=true;phone=time;tone(587)})
+ hit('talk',450,810,310,114,'おやすみの電話',()=>{call=true;phone=time;hint.hidden=true})
  hit('mail',798,1184,68,68,'手紙を読む',read,envelope)
  }
  if(phase==='end'){
@@ -39,7 +64,7 @@ function controls(focus){
  hit('home',517,1080,70,70,'カードへ戻る',back,'M21 1L-20 0L-3 -16M-19 0L-4 15')
  }
  if(phase!='cover'){
- hit('sound',844,54,58,57,muted?'音をつける':'消音',sound,'M-6 12L-5 -16L13 -20L14 7Q-3 5 4 14Q13 18 14 7M-6 11Q-23 8 -18 19Q-8 23 -6 11'+(muted?'M-20 -19L21 21':''))
+ hit('sound',844,54,58,57,'音楽を流す',sound);syncMusic()
  hit('motion',56,54,53,55,reduced?'動かす':'動きを減らす',()=>{reduced=!reduced;if(phase==='intro')ready();controls('motion')},reduced?'M-10 -16L15 0L-10 15Z':'M-8 -13L-9 14M7 -14L6 14')
  }
  if(focus)$(focus)?.focus({preventScroll:true})
@@ -51,7 +76,7 @@ function read(){
  $('message').textContent=(content.recipient?content.recipient+'\n\n':'')+content.letter
  $('letter').firstElementChild.scrollTop=0;$('close').focus()
  if(!reduced)$('letter').firstElementChild.animate([{transform:'perspective(800px) rotateX(-39deg) scaleY(.22)',opacity:.28},{transform:'none',opacity:1}],{duration:690,easing:'ease-out'})
- tone(330)
+ 
 }
 function closeLetter(){
  $('letter').hidden=true;$('card').inert=false;previous?.focus();last=time
@@ -84,7 +109,6 @@ function update(now){
  const dt=Math.min(.12,(now-tick)/1000);tick=now
  if(!document.hidden&&$('letter').hidden){
  time+=dt
- if(!muted&&time>=nextNote){const tune=[392,494,587,440,370,392,330,294,392,494,659,587];tone(tune[note++%12]);nextNote=time+(note%4?1.35:3.2)}
  if(phase==='intro')intro()
  if(phase==='ending'&&frame!==Math.floor(time*12))finale()
  if(phase==='card'&&frame!==Math.floor(time*12)){live();details()}
@@ -92,5 +116,5 @@ function update(now){
  }
  requestAnimationFrame(update)
 }
-document.addEventListener('visibilitychange',()=>{if(audio&&!muted)document.hidden?audio.suspend():audio.resume()})
 cover();requestAnimationFrame(update)
+
