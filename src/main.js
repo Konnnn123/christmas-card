@@ -1,4 +1,4 @@
-let leaf=-10,phone=-10,call=false,wanted=false,token=0,noticeTimer
+let wanted=false,token=0,noticeTimer
 const music=$('music')
 function notifyMusic(message){
  clearTimeout(noticeTimer)
@@ -27,130 +27,91 @@ function sound(){
  if(wanted){token++;wanted=false;music.pause();syncMusic()}
  else startMusic()
 }
-music.addEventListener('playing',()=>{syncMusic();notifyMusic('')})
+music.addEventListener('playing',syncMusic)
 music.addEventListener('pause',syncMusic)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){token++;music.pause()}
+ lastFrame=0; if(document.hidden){token++;music.pause()}
  else if(wanted)startMusic()
 })
-const night=new Date().getHours()>=21||new Date().getHours()<5
-const icon=d=>`<svg viewBox="-32 -32 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">${line(d,brown,3)}</svg>`
-function hit(id,x,y,w,h,name,fn,d){
- const b=document.createElement('button')
- b.id=id;b.setAttribute('aria-label',name);b.title=name
- b.style.cssText=`left:${x/9}%;top:${y/12.73}%;width:${w/9}%;height:${h/12.73}%`
- if(d)b.innerHTML=icon(d)
- b.onclick=()=>{last=time;fn()}
- $('hits').append(b)
-}
-const envelope='M-26 -15L25 -17L26 16L-25 17Z M-25 -14L0 4L24 -16M-24 15L-7 0M25 15L8 0'
-function controls(focus){
- $('hits').replaceChildren()
- $('hint').hidden=true
- if(phase==='cover'||phase==='intro')hit('open',450,636,900,1273,phase=='cover'?'音楽と一緒にひらく':'スキップ',openCard)
- if(phase==='card'){
- scenes.forEach(([,x,y,s,name],i)=>hit('scene'+i,x,y,[200,229,276,318,228,262,219,183][i],[260,200,162,225,195,172,205,176][i],name,()=>play(i)))
- hit('plant',82,1190,116,130,'葉のうしろ',()=>leaf=time)
- hit('talk',450,852,296,140,'おやすみの電話',()=>{call=true;phone=time;$('hint').hidden=true})
 
- }
- if(phase==='end'){
- hit('present',450,500,258,230,'手紙を読む',read)
- hit('again',390,1080,75,70,'もう一度',startEnd,'M-17 -8C-2 -36 31 -8 15 10Q-3 29 -18 9M-19 -20L-18 -6L-6 -8')
- hit('home',517,1080,70,70,'カードへ戻る',back,'M21 1L-20 0L-3 -16M-19 0L-4 15')
- }
- if(phase==='card'||phase==='end'){
- hit('mail',798,1184,106,102,'手紙を読む',read,envelope)
- const tip=document.createElement('span')
- tip.id='letterTip';tip.hidden=true
- tip.innerHTML='お手紙だよ<svg viewBox="0 0 88 48" fill="none" stroke-linecap="round" stroke-linejoin="round">'+line('M5 4Q50 2 70 40M51 34L71 41L76 22',red,4)+'</svg>'
- $('mail').append(tip)
- guide()
- }
- if(phase!='cover'){
- hit('sound',844,54,58,57,'音楽を流す',sound);syncMusic()
- hit('motion',56,54,53,55,reduced?'動かす':'動きを減らす',()=>{reduced=!reduced;if(phase==='intro')ready();controls('motion')},reduced?'M-10 -16L15 0L-10 15Z':'M-8 -13L-9 14M7 -14L6 14')
- }
- if(focus)$(focus)?.focus({preventScroll:true})
+const icon=d=>`<svg aria-hidden="true" viewBox="-32 -32 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">${line(d,'#908579',3.2)}</svg>`
+function hit(id,x,y,w,h,label,fn){
+ const b=document.createElement('button')
+ b.id=id;b.setAttribute('aria-label',label)
+ b.style.cssText=`left:${x/9}%;top:${y/12.73}%;width:${w/9}%;height:${h/12.73}%`
+ b.onclick=fn;$('hits').append(b)
 }
-let previous,hasRead=false,cardSince=0,lastDiscovery=-100
-const placesJP=['大きなハート','サンタの帽子','マフラー','ツリー','ぎゅっと抱き合うふたり','眠るうさぎ','プレゼント','走る子']
-function guide(){
- const tip=$('letterTip'),hint=$('hint')
- if(!tip)return
- const age=time-cardSince
- const count=visited.size
- const showMail=!hasRead&&(phase==='end'||(count<8&&(age>=14||count>=5)))
- if(tip.hidden===showMail)tip.hidden=!showMail
- let message=''
- if(phase==='card'){
- const missing=placesJP.filter((_,i)=>!visited.has(i))
- if(count===8)message='もうすぐ、最後のハートが届くよ。'
- else if(count>=6)message=missing.join('と')+'にタッチしてね。'
- else if(count===0)message=age%14<8?'８つの絵をひとつずつタッチしてね。':'８つの絵にタッチすると、最後にお楽しみが。'
- else if(time-lastDiscovery>5){
- const next=missing[Math.floor((time-lastDiscovery-5)/5)%missing.length]
- message='次は、'+next+'にタッチしてみてね。'
+function syncPause(){
+ const b=$('motion')
+ b.setAttribute('aria-label',paused||reduced?'動かす':'動きを止める')
+ b.setAttribute('aria-pressed',String(paused||reduced))
+ b.innerHTML=icon(paused||reduced?'M-12 -18L16 1L-12 18Z':'M-9 -16Q-11 3 -9 17M9 -17L8 17')
+}
+function controls(){
+ $('hits').replaceChildren()
+ $('card').inert=phase===LETTER||phase===CLOSING
+ $('tools').hidden=phase!==CARD&&!(phase===INTRO&&opened!==null)
+ if(phase===INTRO)hit('open',450,636,900,1273,opened===null?'音楽と一緒にひらく':'スキップ',openCard)
+ if(phase===CARD){
+ scenes.forEach(([,x,y,,label,w,h,off],i)=>hit('scene'+i,x,y+off,w,h,label,()=>play(i)))
+ hit('mail',440,1163,145,137,'手紙を読む',unseal)
  }
+ if(phase===OPENING)hit('skip',450,636,900,1273,'手紙をすぐに読む',()=>{if(time-transition>.25)showLetter()})
+ syncMusic();syncPause()
+}
+$('sound').onclick=sound
+$('motion').onclick=()=>{
+ if(reduced){reduced=false;paused=false}else paused=!paused
+ if(phase===INTRO)ready()
+ else{resetPoses();syncPause()}
+}
+preference.addEventListener?.('change',e=>{
+ reduced=e.matches
+ if(reduced&&phase===OPENING)showLetter()
+ if(reduced&&phase===INTRO&&opened!==null)ready()
+ if(phase===CARD)resetPoses()
+ syncPause()
+})
+const message=[content.recipient,content.letter].filter(Boolean).join('\n\n')
+for(const paragraph of message.split('\n\n')){
+ const p=document.createElement('p')
+ paragraph.split('\n').forEach(row=>{
+ const span=document.createElement('span')
+ // Keep short Japanese phrases together on narrow paper without changing the text.
+ const parts=row.split(/(?<=今年、|出会えて|私にとっては、|少しでも|これからも、|あたたかく|たくさんの|一緒に|眠る前に|見つけて)/u)
+ for(const part of parts){
+ const unit=document.createElement('span');unit.className='phrase';unit.textContent=part;span.append(unit)
  }
- if(hint.textContent!==message)hint.textContent=message
- if(hint.hidden===!!message)hint.hidden=!message
+ p.append(span)
+ })
+ $('message').append(p)
 }
-function read(){
- hasRead=true;guide()
- previous=document.activeElement
- $('card').inert=true;$('letter').hidden=false
- $('message').textContent=(content.recipient?content.recipient+'\n\n':'')+content.letter
- $('letter').firstElementChild.scrollTop=0;$('close').focus()
- if(!reduced)$('letter').firstElementChild.animate([{transform:'perspective(800px) rotateX(-39deg) scaleY(.22)',opacity:.28},{transform:'none',opacity:1}],{duration:690,easing:'ease-out'})
- 
+$('sleepy').innerHTML=`<svg viewBox="-87 -69 138 116" fill="none" stroke-linecap="round" stroke-linejoin="round">${rabbit(0)}</svg>`
+$('close').onclick=()=>closeLetter()
+let outside=null
+$('letter').onpointerdown=e=>{outside=e.target===$('letter')?[e.clientX,e.clientY]:null}
+$('letter').onpointercancel=()=>outside=null
+$('letter').onclick=e=>{
+ if(outside&&e.target===$('letter')&&Math.hypot(e.clientX-outside[0],e.clientY-outside[1])<7)closeLetter()
+ outside=null
 }
-function closeLetter(){
- $('letter').hidden=true;$('card').inert=false;previous?.focus();last=time
-}
-$('close').innerHTML=icon('M-14 -14L13 13M-13 14L14 -13')
-$('close').onclick=closeLetter
-$('letter').onclick=e=>{if(e.target===$('letter'))closeLetter()}
-document.addEventListener('keydown',e=>{last=time;if(e.key==='Escape'&&!$('letter').hidden)closeLetter()})
-document.addEventListener('pointermove',()=>{last=time})
-document.addEventListener('pointerdown',()=>last=time)
-const wire='M-99 6 C-53 18 14 12 13 -10 Q12 -25 0 -12 C-17 -32 -28 11 15 8 Q65 3 99 7'
-const receiver=c=>shape('M-12 -32Q-8 -38 6 -36Q12 -35 13 -29L14 -19Q14 -14 4 -12Q-1 -10 2 4Q4 14 10 13L18 10Q22 10 25 17L28 25Q29 31 17 35C-7 42 -32 -12 -12 -32Z',c,4.5)
-const cord=line('M-51 21Q-35 32 -16 19L0 8C-39 -18 -7 -35 0 -13C9 -37 38 -16 0 8Q28 36 51 21',red,3.6)
-function telephone(){
- const beat=(time-last)%6
- const ring=reduced||beat>1.1?0:Math.sin(beat*17)*Math.sin(beat*2.85)
- return at(450,852,1,cord+at(-75,0,1,receiver('#79afc5'),-13+ring*8)+
- group(at(-75,0,1,receiver(red),-13-ring*8),'scale(-1 1)')+
- line('M-111 -8l-12 -4M-105 -19l-9 -9M109 -7l13 -6M106 -19l8 -10',gold,3.3))
-}
-function details(){
- const peek=pulse(time-leaf,0,.38,1.6,2.12),a=time-phone
- let out=at(80,1190,.87,(peek?at(28,27-55*peek,.73*peek,bunny('joy'),16):'')+
- shape('M0 6Q-46 1 -38 -30Q-10 -30 0 6Q1 -39 34 -39Q42 -14 0 6M1 4Q-21 -32 -6 -54Q13 -39 1 4',G)+shape('M-25 6L24 5L17 40Q-3 44 -18 39Z',gold))
- if(night)out+=label(content.night,1103,18)
- if(!call||a>7)out+=telephone()
- else{
- out+=at(450,852,1,group(line(wire,red,3),'','id="wire"')+
- [B,P].map((c,i)=>at(i?119:-119,0,.61,shape('M-48 -34Q-62 -51 -32 -45L44 -41Q56 -40 47 -20L49 37Q60 50 32 44L-43 46Q-56 48 -47 25Z',G)+head(c,i&&a>2?'joy':'',i?-4:4)+shape(i?'M-41 -8l10 -4 7 32 -10 3Z':'M28 -10l10 3 -5 29 -11 -4Z',grey),i?9:-10)).join(''))
- }
- $('extra').innerHTML=out
- if($('wire')){
- const path=$('wire').firstChild.firstChild,q=path.getPointAtLength(path.getTotalLength()*ease(a/2))
- $('wire').insertAdjacentHTML('beforeend',heart(q.x,q.y,.16))
- }
-}
-let tick=0,frame=-1
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeLetter()
+ if(phase===OPENING&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showLetter()}
+})
+let lastFrame=0,frame=-1
 function update(now){
- const dt=Math.min(.12,(now-tick)/1000);tick=now
- if(!document.hidden&&$('letter').hidden){
+ const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):0
+ lastFrame=now
+ if(!document.hidden&&phase!==LETTER){
  time+=dt
- if(phase==='intro')intro()
- if(phase==='ending'&&frame!==Math.floor(time*12))finale()
- if(phase==='card'&&frame!==Math.floor(time*12)){live();details();guide()}
- frame=Math.floor(time*12)
+ const tick=Math.floor(time*12)
+ if(phase===INTRO&&opened!==null)intro()
+ else if(phase===OPENING)openingLetter()
+ else if(phase===CLOSING)closingLetter()
+ else if(phase===CARD&&tick!==frame)live()
+ frame=tick
  }
  requestAnimationFrame(update)
 }
 cover();requestAnimationFrame(update)
-

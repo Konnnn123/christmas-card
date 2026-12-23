@@ -1,76 +1,59 @@
-const durations=[2.7,2.6,2.2,2.9,2.6,3.2,2.8,2.5]
-const actors=scenes.map((_,i)=>({start:-99,catchAt:-99,next:1+i*.76,beat:-99,cache:''}))
-const visited=new Set(),queue=[]
-let time=0,opened=0,last=0,flight=null,phase='cover',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const source=i=>[scenes[i][1],scenes[i][2]-[24,56,48,51,88,38,98,47][i]]
+const INTRO='INTRO',CARD='CARD',OPENING='OPENING_LETTER',LETTER='LETTER',CLOSING='CLOSING_LETTER'
+let phase=INTRO, time=0, opened=null, paused=false
+const preference=matchMedia('(prefers-reduced-motion: reduce)')
+let reduced=preference.matches
+const durations=[2.35,2.1,1.9,2.4,2.2,2.45,2.35,1.85]
+const actors=scenes.map((_,i)=>({
+ start:-100,beat:-100,next:2+i*1.53,cache:'',
+ resetPose(){this.start=this.beat=-100;this.cache='';render(i,still)}
+}))
+const source=i=>[[189,174],[774,86],[165,361],[714,349],[515,540],[163,809],[707,751],[713,1109]][i]
+function render(i,state){
+ const actor=actors[i],key=JSON.stringify(state)
+ if(key===actor.cache)return
+ actor.cache=key
+ $('s'+i).innerHTML=scenes[i][0](state)
+}
 function play(i){
- if(phase!='card'||visited.size===8||time-actors[i].start<durations[i]||queue.includes(i))return
- if(!visited.has(i))lastDiscovery=time
- visited.add(i)
+ if(phase!==CARD||time-actors[i].start<durations[i])return
  actors[i].start=time
- queue.push(i)
- last=time
 }
-function pose(i,t,quiet=0){
- const a=actors[i],d=durations[i],age=t-a.start
- if(t>a.next){a.beat=t;a.next=t+3+Math.random()*7}
- const beat=t-a.beat,active=age>=0&&age<d
- const u=active?(reduced?.55:Math.floor(age*10)/10/d):0
- const catchAge=t-a.catchAt,receive=pulse(catchAge,0,.28,.56,1)
- let k=pulse(u,.1,.36,.71,.96),v=Math.sin(t*(1.25+i*.2)+i),w=Math.sin(t*2+i)
- let m=quiet>.5?'sleep':receive>.2?'joy':beat<.18?'sleep':''
- if(i==6)v=pulse(beat,0,.3,1,1.28)
- if(i==1||i==3)v=pulse(beat,0,.6,1,1.6)
- if(i==5)w=beat<.55?Math.sin(beat*16):.2*w
- if(i==0){v*=.4;k=pulse(u,.16,.29,.79,.96)}
- if(i==4)w=beat<1?Math.sin(beat*9):.12*w
- if(i==6&&receive>0)k=Math.max(k,receive*.7)
- if(reduced){v=w=0;t=.25;if(!active&&!receive)m=""}
- v*=1-quiet;w*=1-quiet
- if(i==7&&quiet>.5)k=1
- const state={u,k,v,w,m,l:receive>0?1:0,t:quiet>.5?.25:t}
- const key=[u,m,Math.round(v*8),Math.round(w*7),i==7||i==0?t*8|0:0,receive>0].join('/')
- const node=$('s'+i)
- if(a.cache!==key){node.innerHTML=scenes[i][0](state);a.cache=key}
- const jump=reduced?0:pulse(u,.03,.14,.15,.31)*6-(i==4?13:0)*k
- const dy=i==0?Math.sin(t*17)*1.7*(1-quiet):i==7&&u?Math.sin(u*7)*5:0
- const sx=1+.055*jump/6,sy=1-.07*jump/6
- const [,x,y,s]=scenes[i]
- node.setAttribute('transform',`translate(${x} ${y+dy+jump-7*receive}) scale(${s*sx} ${s*sy}) rotate(${receive*[6,-8,4,-3,5,-5,7,-9][i]})`)
- return (visited.has(i)?heart(x+[-63,76,83,46,89,31,-97,64][i],y+[65,85,-54,-108,-54,-68,-54,48][i],.145,13):'')+
- (quiet>.45&&[1,2,5,7].includes(i)?zzz(x+31,y-54):'')+
- (i==7&&!reduced&&beat<2?heart(x-61-beat*22,y+15-beat*17,.21*(1-beat/2)+.01,-15):'')+
- (i==0&&u>.33&&u<.46?arm(B,x+68,y+25,36,35):'')+
- (i==6&&k>.5?heart(x,y-97,.36,5):'')
-}
-function zzz(x,y){
- return many(3,i=>at(x+i*15,y-i*11,.7+i*.15,line('M-4 -3l9 -1 -9 10 10 -2',grey,2.4),-12))
-}
-function fly([x,y],[X,Y],a,bend=1,s=.35){
- const q=ease(a),h=q*(1-q)*4
- return heart(x+(X-x)*q+55*h*bend,y+(Y-y)*q-94*h,s*(.58+.65*h),22*Math.sin(q*6)*bend)
-}
-function relay(){
- if(!flight&&queue.length&&time-actors[queue[0]].start>(reduced?.2:1.22)){
- const i=queue.shift(),order=[2,3,4,6,5,7,0,1]
- const j=[order[i],...order].find(n=>n!==i&&!visited.has(n))??order[i]
- flight={i,j,start:time}
- 
- }
- if(!flight)return ''
- const {i,j,start}=flight,a=(time-start)/(reduced?.36:1.15)
- if(a>=1){actors[j].catchAt=time;flight=null;return ''}
- return reduced?heart(...source(j),.28):fly(source(i),source(j),a,i%2?-1:1)
+function resetPoses(){
+ actors.forEach((a,i)=>{a.resetPose();a.next=time+2+i*1.53})
+ $('post').innerHTML=stamp
+ $('fx').replaceChildren()
 }
 function live(){
- const quiet=reduced?0:ease((time-last-45)/3)
- let fx=relay()
+ let fx=''
+ const quiet=paused||reduced
  actors.forEach((a,i)=>{
- fx+=pose(i,Math.floor(time*10)/10,quiet)
- const age=time-a.catchAt
- if(age<.82)fx+=heart(...source(i),.25*(1-ease(age/.85))+.02)
+ const u=(time-a.start)/durations[i]
+ if(!quiet&&time>a.next){a.beat=time;a.next=time+11+Math.random()*6}
+ if(u>=0&&u<1){
+ const k=quiet?.85:pulse(u,.06,.4,.63,.96)
+ render(i,{...still,w:0,u:quiet?.5:u,k})
+ const progress=clamp((u-.31)/.68)
+ if(progress>0){
+ const [x,y]=source(i)
+ const opacity=quiet?.85:pulse(progress,0,.18,.53,1)
+ fx+=group(heart(x+(quiet?0:9*Math.sin(progress*4)),y-(quiet?12:43*progress),.23,i%2?15:-12),'',`opacity="${opacity}"`)
+ }
+ }else{
+ const age=time-a.beat
+ if(quiet||age>1.8)render(i,still)
+ else{
+ const v=pulse(age,0,.7,.95,1.8)
+ render(i,{...still,v,w:.35+v*.65*Math.sin(age*9)})
+ }
+ }
  })
+ const tick=quiet?0:pulse(time%10,8,8.4,8.48,9.1)
+ if(tick||lastPulse)$('post').innerHTML=at(440,1152,1,envelope(.07*tick,tick),-7)
+ lastPulse=tick
  $('fx').innerHTML=fx
- if(visited.size===8&&!queue.length&&!flight&&actors.every((a,i)=>time-a.start>durations[i]&&time-a.catchAt>1))startEnd()
 }
-
+let lastPulse=0
+function fly([x,y],[X,Y],u,bend,s=.26){
+ const t=ease(u),h=4*t*(1-t)
+ return heart(x+(X-x)*t+bend*h,y+(Y-y)*t-67*h,s*(.62+.62*h),17*Math.sin(t*6))
+}
